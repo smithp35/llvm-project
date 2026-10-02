@@ -5491,14 +5491,48 @@ static bool printAArch64PAuthABICoreInfo(raw_ostream &OS, uint32_t DataSize,
       return "invalid";
     case AARCH64_PAUTH_PLATFORM_BAREMETAL:
       return "baremetal";
+    case AARCH64_PAUTH_PLATFORM_LINUX:
+      return "linux";
     case AARCH64_PAUTH_PLATFORM_LLVM_LINUX:
       return "llvm_linux";
     default:
-      return "unknown";
+      break;
     }
+    if (Platform & AARCH64_PAUTH_PLATFORM_PRIVATE_VERSION_MASK)
+      return "private_version";
+    if (Platform & AARCH64_PAUTH_PLATFORM_PRIVATE_MASK)
+      return "private";
+    return "unknown";
   }();
 
   std::string VersionDesc = [Platform, Version]() -> std::string {
+    if (Platform == AARCH64_PAUTH_PLATFORM_BAREMETAL ||
+        Platform == AARCH64_PAUTH_PLATFORM_LINUX ||
+        Platform & AARCH64_PAUTH_PLATFORM_PRIVATE_VERSION_MASK) {
+      // Use the PAuthABI profile version
+      // [63-56] Profile Version
+      // [55-10] Reserved
+      // [9]     RELRO
+      // [8]     Strict
+      // [6-7]   Global Instruction Key
+      // [4-5]   Global Data Key
+      // [2-3]   Local Instruction Key
+      // [0-1]   Local Data Key
+      std::string Desc;
+      if (Platform & AARCH64_PAUTH_PLATFORM_PRIVATE_VERSION_MASK)
+        // Opt-in to bottom 2-bytes of version signing-schema.
+        Desc = "Private: ";
+      else
+        Desc = "Version:" + std::to_string(Version >> 56) + ", ";
+      Desc += (Version >> 9 & 0x1) ? "relro, " : "norelro, ";
+      Desc += (Version >> 8 & 0x1) ? "strict, " : "nostrict, ";
+      StringRef KeyStr[4] = {"ia", "ib", "da", "db"};
+      Desc += Twine("Keys:" + KeyStr[Version >> 6 & 0x3] +
+                    KeyStr[Version >> 4 & 0x3] + KeyStr[Version >> 2 & 0x3] +
+                    KeyStr[Version & 0x3])
+                  .str();
+      return Desc;
+    }
     if (Platform != AARCH64_PAUTH_PLATFORM_LLVM_LINUX)
       return "";
     if (Version >= (1 << (AARCH64_PAUTH_PLATFORM_LLVM_LINUX_VERSION_LAST + 1)))
