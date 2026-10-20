@@ -143,6 +143,11 @@ LANGOPT(PointerAuthObjcClassROPointers, 1, 0, Benign, "class_ro_t pointer authen
 
 LANGOPT(PointerAuthBlockDescriptorPointers, 1, 0, NotCompatible, "enable signed block descriptors")
 
+ENUM_LANGOPT(PointerAuthGlobalCodeKey, PointerAuthCodeKeyKind, 2, PointerAuthCodeKeyKind::IA, NotCompatible, "Key for global code key")
+ENUM_LANGOPT(PointerAuthGlobalDataKey, PointerAuthDataKeyKind, 2, PointerAuthDataKeyKind::DA, NotCompatible, "Key for global data key")
+ENUM_LANGOPT(PointerAuthLocalCodeKey, PointerAuthCodeKeyKind, 2, PointerAuthCodeKeyKind::IB, NotCompatible, "Key for local code key")
+ENUM_LANGOPT(PointerAuthLocalDataKey, PointerAuthDataKeyKind, 2, PointerAuthDataKeyKind::DB, NotCompatible, "Key for local data key")
+
 LANGOPT(DoubleSquareBracketAttributes, 1, 0, NotCompatible, "'[[]]' attributes extension for all language standard modes")
 LANGOPT(ExperimentalLateParseAttributes, 1, 0, NotCompatible, "experimental late parsing of attributes")
 

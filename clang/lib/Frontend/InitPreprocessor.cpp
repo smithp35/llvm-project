@@ -1567,6 +1567,19 @@ static void InitializePredefinedMacros(const TargetInfo &TI,
   if (CGOpts.Dwarf2CFIAsm)
     Builder.defineMacro("__GCC_HAVE_DWARF2_CFI_ASM");
 
+  // The ptrauth.h header can be included by any target, the following
+  // macros are used to select the keys in that header.
+  const char *KeyStr[] = {"ptrauth_key_asia", "ptrauth_key_asib",
+                          "ptrauth_key_asda", "ptrauth_key_asdb"};
+  Builder.defineMacro("__PTRAUTH_KEY_GLOBAL_CODE",
+                      KeyStr[(unsigned)LangOpts.getPointerAuthGlobalCodeKey()]);
+  Builder.defineMacro("__PTRAUTH_KEY_LOCAL_CODE",
+                      KeyStr[(unsigned)LangOpts.getPointerAuthLocalCodeKey()]);
+  Builder.defineMacro("__PTRAUTH_KEY_GLOBAL_DATA",
+                      KeyStr[(unsigned)LangOpts.getPointerAuthGlobalDataKey()]);
+  Builder.defineMacro("__PTRAUTH_KEY_LOCAL_DATA",
+                      KeyStr[(unsigned)LangOpts.getPointerAuthLocalDataKey()]);
+
   // Get other target #defines.
   TI.getTargetDefines(LangOpts, Builder);
 }

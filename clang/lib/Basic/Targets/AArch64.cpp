@@ -13,6 +13,7 @@
 #include "AArch64.h"
 #include "clang/Basic/Diagnostic.h"
 #include "clang/Basic/LangOptions.h"
+#include "clang/Basic/PointerAuthOptions.h"
 #include "clang/Basic/TargetBuiltins.h"
 #include "clang/Basic/TargetInfo.h"
 #include "llvm/ADT/APSInt.h"
@@ -821,6 +822,18 @@ void AArch64TargetInfo::getTargetDefines(const LangOptions &Opts,
   if (Opts.VScaleMin && Opts.VScaleMin == Opts.VScaleMax) {
     Builder.defineMacro("__ARM_FEATURE_SVE_BITS", Twine(Opts.VScaleMin * 128));
   }
+
+  // For assembly code, like that in libunwind that needs to choose between
+  // instructions that use A or B key.
+  const char *KeyValStr[] = { "0", "1", "2", "3" };
+  Builder.defineMacro("__PTRAUTH_KEY_GLOBAL_CODE_VAL",
+                      KeyValStr[(unsigned)Opts.getPointerAuthGlobalCodeKey()]);
+  Builder.defineMacro("__PTRAUTH_KEY_LOCAL_CODE_VAL",
+                      KeyValStr[(unsigned)Opts.getPointerAuthLocalCodeKey()]);
+  Builder.defineMacro("__PTRAUTH_KEY_GLOBAL_DATA_VAL",
+                      KeyValStr[(unsigned)Opts.getPointerAuthGlobalDataKey()]);
+  Builder.defineMacro("__PTRAUTH_KEY_LOCAL_DATA_VAL",
+                      KeyValStr[(unsigned)Opts.getPointerAuthLocalDataKey()]);
 }
 
 llvm::SmallVector<Builtin::InfosShard>

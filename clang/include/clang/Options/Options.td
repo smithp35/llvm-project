@@ -5227,6 +5227,34 @@ defm ptrauth_objc_isa : OptInCC1FFlag<"ptrauth-objc-isa", "Enable signing and au
 defm ptrauth_objc_interface_sel : OptInCC1FFlag<"ptrauth-objc-interface-sel", "Enable signing and authentication of Objective-C object's 'SEL' fields">;
 defm ptrauth_objc_class_ro : OptInCC1FFlag<"ptrauth-objc-class-ro", "Enable signing and authentication for ObjC class_ro pointers">;
 defm ptrauth_block_descriptor_pointers : OptInCC1FFlag<"ptrauth-block-descriptor-pointers", "Enable signing and authentication of block descriptors">;
+def ptrauth_global_code_key_EQ : Joined<["-"], "fptrauth-global-code-key=">, Group<f_Group>,
+  Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Specify value of global code key">,
+  Values<"ia,ib">,
+  NormalizedValuesScope<"LangOptions::PointerAuthCodeKeyKind">,
+  NormalizedValues<["IA", "IB"]>,
+  MarshallingInfoEnum<LangOpts<"PointerAuthGlobalCodeKey">, "IA">;
+def ptrauth_global_data_key_EQ : Joined<["-"], "fptrauth-global-data-key=">, Group<f_Group>,
+  Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Specify value of global data key">,
+  Values<"da,db">,
+  NormalizedValuesScope<"LangOptions::PointerAuthDataKeyKind">,
+  NormalizedValues<["DA", "DB"]>,
+  MarshallingInfoEnum<LangOpts<"PointerAuthGlobalDataKey">, "DA">;
+def ptrauth_local_code_key_EQ : Joined<["-"], "fptrauth-local-code-key=">, Group<f_Group>,
+  Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Specify value of local code key">,
+  Values<"ia,ib">,
+  NormalizedValuesScope<"LangOptions::PointerAuthCodeKeyKind">,
+  NormalizedValues<["IA", "IB"]>,
+  MarshallingInfoEnum<LangOpts<"PointerAuthLocalCodeKey">, "IB">;
+def ptrauth_local_data_key_EQ : Joined<["-"], "fptrauth-local-data-key=">, Group<f_Group>,
+  Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Specify value of local data key">,
+  Values<"da,db">,
+  NormalizedValuesScope<"LangOptions::PointerAuthDataKeyKind">,
+  NormalizedValues<["DA", "DB"]>,
+  MarshallingInfoEnum<LangOpts<"PointerAuthLocalDataKey">, "DB">;
 }
 
 def fenable_matrix : Flag<["-"], "fenable-matrix">, Group<f_Group>,
