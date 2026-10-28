@@ -380,6 +380,11 @@ a number of different tests.
   for the `__PTRAUTH__` macro definition. Use of these features should be
   restricted to cases where backwards compatibility is required, and should be
   paired with `defined(__PTRAUTH__)`.
+- For interrogating the value of the keys the macros
+  `__PTRAUTH_KEY_GLOBAL_CODE_VAL`, `__PTRAUTH_KEY_GLOBAL_DATA_VAL`,
+  `__PTRAUTH_KEY_LOCAL_CODE_VAL`, `__PTRAUTH_KEY_LOCAL_DATA_VAL` are
+  defined. The values are the same as the enum defined in
+  `<ptrauth.h>`.
 
 Clang provides several other tests only for historical purposes; for current
 purposes they are all equivalent to `ptrauth_calls`.
