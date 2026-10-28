@@ -420,3 +420,9 @@ pointer authentication on ELF platforms.
 * `ptrauth-sign-personality` is a flag that determines if the pointer
   to the personality routine `__gxx_personality_v0` is signed with the
   global instruction key (`ASIA`).
+* `ptrauth-keys` is a string that sets values for the 4 keys used by
+  pointer authentication. The string has the format "iAdBiCdD" where
+  A, B, C and D are either a or b. The keys are specified in the order
+  global code, global data, local code, local data. A string that
+  represents the default keys is "iadaibdb". Global and local are also
+  known as process-independent and process-dependent respectively.
