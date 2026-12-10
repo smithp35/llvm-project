@@ -558,6 +558,13 @@ def err_open_hotpatch_file_failed
 
 def err_codegen_unsupported : Error<"cannot compile this %0 yet">;
 
+def err_invalid_pauthabi_platform : Error<"-mpauthabi-platform must be "
+                                          "non-zero">;
+
+def err_version_langopts_mismatch : Error<"-mpauthabi-version signing-schema "
+                                          "%0 is inconsistent with "
+                                          "signing-schema derived "
+                                          "from -fptrauth- options %1">;
 def warn_trivial_auto_var_limit
     : Warning<"-ftrivial-auto-var-init-stop-after=%0 has been enabled to limit "
               "the number of times ftrivial-auto-var-init=%1 gets applied">,

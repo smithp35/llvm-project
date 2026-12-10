@@ -1609,6 +1609,10 @@ static void parsePointerAuthELFPlatformAndVersionArgs(
     StringRef S = Arg->getValue();
     if (S.getAsInteger(0, Opts.ELFPlatformId))
       Diags.Report(diag::err_drv_invalid_value) << Arg->getAsString(Args) << S;
+    else if (Opts.ELFPlatformId == 0)
+      // 0 is the invalid platform. Fault an explicit use so we can use
+      // 0 as command-line options not used.
+      Diags.Report(diag::err_invalid_pauthabi_platform);
   } else
     Opts.ELFPlatformId = 0;
 

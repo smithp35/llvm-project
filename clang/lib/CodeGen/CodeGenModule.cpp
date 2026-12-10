@@ -1788,14 +1788,23 @@ void CodeGenModule::Release() {
       assert(AARCH64_PAUTH_PLATFORM_LLVM_LINUX_VERSION_LAST < 32);
       uint64_t PAuthABIPlatform = AARCH64_PAUTH_PLATFORM_LLVM_LINUX;
       uint64_t PAuthABIVersion = 0;
-      // The PAuthABI Profile options will have set these directly.
-      if (CodeGenOpts.PointerAuth.ELFPlatformId != 0)
-        PAuthABIPlatform = CodeGenOpts.PointerAuth.ELFPlatformId;
-      if (CodeGenOpts.PointerAuth.ELFVersionNum != 0)
-        PAuthABIVersion = CodeGenOpts.PointerAuth.ELFVersionNum;
-      else {
-        // Derive PAuthABIVersion.
-        PAuthABIVersion =
+      auto EncodePAuthABIVersionProfile = [](const LangOptions &LangOpts)
+          ->uint64_t {
+        // Custom PAuthABI platform that has opted into the profile signing
+        // schema. | 9   | 8    | 7-6     | 5-4     | 3-2      | 1- 0     |
+        // |RELRO|Strict|Glob Code|Glob Data|Local Code|Local Data|
+        // These can be derived from the -fptrauth-* options.
+        return (!LangOpts.PointerAuthELFGOT << 9) |
+               (LangOpts.PointerAuthFunctionTypeDiscrimination << 8) |
+               ((unsigned)LangOpts.getPointerAuthGlobalCodeKey() << 6) |
+               ((unsigned)LangOpts.getPointerAuthGlobalDataKey() << 4) |
+               ((unsigned)LangOpts.getPointerAuthLocalCodeKey() << 2) |
+               (unsigned)LangOpts.getPointerAuthLocalDataKey();
+      };
+      // Version number for profile in top-byte is hard-coded to 1;
+      constexpr uint64_t PAuthABIProfileVersionNum = 1ull << 56;
+      auto EncodePAuthABIVersionPAuthTest = [](const LangOptions &LangOpts) {
+        uint64_t Version =
             (LangOpts.PointerAuthIntrinsics
              << AARCH64_PAUTH_PLATFORM_LLVM_LINUX_VERSION_INTRINSICS) |
             (LangOpts.PointerAuthCalls
@@ -1823,6 +1832,52 @@ void CodeGenModule::Release() {
         static_assert(AARCH64_PAUTH_PLATFORM_LLVM_LINUX_VERSION_FPTRTYPEDISCR ==
                           AARCH64_PAUTH_PLATFORM_LLVM_LINUX_VERSION_LAST,
                       "Update when new enum items are defined");
+        return Version;
+      };
+      if (CodeGenOpts.PointerAuth.ELFPlatformId !=
+              AARCH64_PAUTH_PLATFORM_INVALID &&
+          CodeGenOpts.PointerAuth.ELFPlatformId !=
+              AARCH64_PAUTH_PLATFORM_LLVM_LINUX) {
+        // Using PAuthABI Profile. Read Platform, Version from command-line
+        // options passed by Driver.
+        PAuthABIPlatform = CodeGenOpts.PointerAuth.ELFPlatformId;
+        PAuthABIVersion = CodeGenOpts.PointerAuth.ELFVersionNum;
+
+        if (PAuthABIVersion != 0 &&
+            (PAuthABIPlatform == AARCH64_PAUTH_PLATFORM_BAREMETAL ||
+             PAuthABIPlatform == AARCH64_PAUTH_PLATFORM_LINUX ||
+             PAuthABIPlatform & AARCH64_PAUTH_PLATFORM_PRIVATE_VERSION_MASK)) {
+          // Consistency check an explicit version against the LangOpts.
+          uint64_t DerivedVersion = EncodePAuthABIVersionProfile(LangOpts);
+          if (PAuthABIPlatform & AARCH64_PAUTH_PLATFORM_PRIVATE_VERSION_MASK)
+            // A custom platform only opts in to bottom 16-bits.
+            DerivedVersion &= 0xffff;
+          else
+            DerivedVersion |= PAuthABIProfileVersionNum;
+          if (DerivedVersion != PAuthABIVersion)
+            getDiags().Report(diag::err_version_langopts_mismatch)
+                << "0x" + llvm::utohexstr(PAuthABIVersion)
+                << "0x" + llvm::utohexstr(DerivedVersion);
+        }
+      }
+      if (PAuthABIPlatform && PAuthABIVersion == 0) {
+        // Derive PAuthABIVersion.
+        if (PAuthABIPlatform == AARCH64_PAUTH_PLATFORM_LLVM_LINUX)
+          PAuthABIVersion = EncodePAuthABIVersionPAuthTest(LangOpts);
+        else if (PAuthABIPlatform == AARCH64_PAUTH_PLATFORM_BAREMETAL ||
+                 PAuthABIPlatform == AARCH64_PAUTH_PLATFORM_LINUX)
+          // Only version 1 is defined (top byte is version number).
+          PAuthABIVersion = EncodePAuthABIVersionProfile(LangOpts) |
+                            PAuthABIProfileVersionNum;
+        else {
+          // Custom Platform. Reuse PAuthTest signing-schema. If platform
+          // opts in to profile signing-schema then combine the two. With
+          // The profile signing-schema occupying the bottom 2 bytes.
+          PAuthABIVersion = EncodePAuthABIVersionPAuthTest(LangOpts);
+          if (PAuthABIPlatform & AARCH64_PAUTH_PLATFORM_PRIVATE_VERSION_MASK)
+            PAuthABIVersion = (PAuthABIVersion << 16) |
+                              (EncodePAuthABIVersionProfile(LangOpts) & 0xff);
+        }
       }
       // Always emit the aarch64-elf-pauthabi-{platform|version} flags even if
       // the version value is 0 to guard against incorrect module merge
