@@ -1442,16 +1442,17 @@ static void PAuthABIProfileCustomArgs(const Driver &D,
 
   // Add Signing Schema flags (Platform, Version)
   // The ABI defined signing-schema is defined by the custom
-  // profile. Custom profiles must choose these values as these
-  // define their signing-schema ABI.
+  // profile. If no version is given then clang defaults to
+  // one of two derived signing-schemas based on whether the
+  // custom profile opts in to the profile signing-schema as
+  // used by the target. If no platform is given we default to
+  // a private platform that opts in.
   if (Args.hasArg(options::OPT_pauthabi_platform_EQ))
     Args.AddLastArg(CmdArgs, options::OPT_pauthabi_platform_EQ);
   else
-    D.Diag(diag::err_drv_missing_pauthabi_platform);
+    CmdArgs.push_back("-mpauthabi-platform=0x8000000000000000");
   if (Args.hasArg(options::OPT_pauthabi_version_EQ))
     Args.AddLastArg(CmdArgs, options::OPT_pauthabi_version_EQ);
-  else
-    D.Diag(diag::err_drv_missing_pauthabi_version);
 }
 
 // Central location to handle the AArch64 PAuthABI command-line options
@@ -1613,30 +1614,13 @@ static bool CollectAArch64PAuthABIOptions(const ToolChain &TC,
 
   // Add Signing Schema flags (Platform, Version)
   // Each supported target has an ABI defined signing-schema.
+  // The Version is derived durind code-generation from
+  // Platform and -fptrauth-* command-line options.
   if (TC.isBareMetal())
     CmdArgs.push_back("-mpauthabi-platform=0x1");
   if (Triple.isOSLinux())
     CmdArgs.push_back("-mpauthabi-platform=0x2");
 
-  // The version number for the signing-schemas is hard-coded
-  // to 1. When a new version for a target is created a new
-  // command-line option will be needed to specifify the version.
-  const uint64_t ProfileVersion = 1;
-
-  // Version Number for mpauthabi-version is derived from:
-  // [63-56] Profile Version
-  // [55-10] Reserved
-  // [9]     RELRO
-  // [8]     Strict
-  // [6-7]   Global Code Key
-  // [4-5]   Global Data Key
-  // [2-3]   Local Code Key
-  // [0-1]   Local Data Key
-  uint64_t VersionNum = (ProfileVersion << 56) | (RELRO << 9) | (Strict << 8) |
-                        ((unsigned)GCodeKey << 6) | ((unsigned)GDataKey << 4) |
-                        ((unsigned)LCodeKey << 2) | (unsigned)LDataKey;
-  CmdArgs.push_back(Args.MakeArgString(llvm::Twine("-mpauthabi-version=") +
-                                       llvm::Twine(VersionNum)));
   // Not a custom profile.
   return false;
 }

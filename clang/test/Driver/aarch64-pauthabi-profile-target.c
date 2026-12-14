@@ -22,15 +22,11 @@
 // RUN: not %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -fptrauth-function-pointer-type-discrimination %s  2>&1 | FileCheck %s --check-prefix=ERR-LOW
 // ERR-LOW: clang: error: unsupported option '-fptrauth-function-pointer-type-discrimination' for target 'aarch64-none-elf'
 
-/// The -mpauthabi=target will set the ELF marking target and version to known values derived from driver and signing-schema defaults.
+/// The -mpauthabi=target will set the ELF marking target to a known value derived from driver and signing-schema defaults.
 // RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target %s 2>&1 | FileCheck %s --check-prefix BARE-PLAT
-// RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target %s 2>&1 | FileCheck %s --check-prefix BARE-VER
 // BARE-PLAT: "-cc1"{{.*}} "-mpauthabi-platform=0x1"
-// BARE-VER: "-cc1"{{.*}} "-mpauthabi-version=72057594037927975"
 // RUN: %clang -### -c --target=aarch64-linux-gnu -march=armv8.3-a -mpauthabi-profile=target %s 2>&1 | FileCheck %s --check-prefix LINUX-PLAT
-// RUN: %clang -### -c --target=aarch64-linux-gnu -march=armv8.3-a -mpauthabi-profile=target %s 2>&1 | FileCheck %s --check-prefix LINUX-VER
 // LINUX-PLAT: "-cc1"{{.*}} "-mpauthabi-platform=0x2"
-// LINUX-VER: "-cc1"{{.*}} "-mpauthabi-version=72057594037928487"
 
 /// The target has additional profile selection options -mpauthabi-profile-strict and -mpauthabi-profile-relro
 
@@ -40,10 +36,7 @@
 // RELRO-NOT: "-fptrauth-elf-got"
 // RUN: %clang -### -c --target=aarch64-linux-gnu -march=armv8.3-a -mpauthabi-profile=target -mno-pauthabi-profile-relro %s 2>&1 | FileCheck %s --check-prefix BARE
 // RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-relro %s 2>&1 | FileCheck %s --check-prefix BARE-PLAT
-// RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-relro %s 2>&1 | FileCheck %s --check-prefix RELRO-VER
-// RELRO-VER: "-mpauthabi-version=72057594037928487"
 // RUN: %clang -### -c --target=aarch64-linux-gnu -march=armv8.3-a -mpauthabi-profile=target -mno-pauthabi-profile-relro %s 2>&1 | FileCheck %s --check-prefix LINUX-PLAT
-// RUN: %clang -### -c --target=aarch64-linux-gnu -march=armv8.3-a -mpauthabi-profile=target -mno-pauthabi-profile-relro %s 2>&1 | FileCheck %s --check-prefix BARE-VER
 
 /// strict enables C function pointer type discrimination. This is off by default.
 // RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-strict %s 2>&1 | FileCheck %s --check-prefix STRICT
@@ -51,27 +44,22 @@
 // STRICT: "-cc1"{{.*}} "-fptrauth-intrinsics" "-fptrauth-calls" "-fptrauth-returns" "-fptrauth-auth-traps" "-fptrauth-vtable-pointer-address-discrimination" "-fptrauth-vtable-pointer-type-discrimination" "-fptrauth-type-info-vtable-pointer-discrimination" "-fptrauth-indirect-gotos" "-fptrauth-init-fini" "-fptrauth-init-fini-address-discrimination" "-faarch64-jump-table-hardening" "-fptrauth-function-pointer-type-discrimination"
 
 // RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-strict %s 2>&1 | FileCheck %s --check-prefix BARE-PLAT
-// RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-strict %s 2>&1 | FileCheck %s --check-prefix STRICT-VER
-// STRICT-VER: "-mpauthabi-version=72057594037928231"
 // RUN: %clang -### -c --target=aarch64-linux-gnu -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-strict %s 2>&1 | FileCheck %s --check-prefix LINUX-PLAT
-// RUN: %clang -### -c --target=aarch64-linux-gnu -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-strict %s 2>&1 | FileCheck %s --check-prefix RELRO-STRICT-VER
-// RELRO-STRICT-VER: "-mpauthabi-version=72057594037928743"
 
 /// Can add both strict and RELRO.
 //RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-strict -mpauthabi-profile-relro %s 2>&1 | FileCheck %s --check-prefix BARE-PLAT
-//RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-strict -mpauthabi-profile-relro %s 2>&1 | FileCheck %s --check-prefix RELRO-STRICT-VER
 
 /// The bare-metal target enables an additional option to select the keys used in signing.
 
 /// Abbreviated form is just a or b for all a key or all b key. The keys are reflected in the signing-schema
 // RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-keys=a %s 2>&1 | FileCheck %s --check-prefix ALL-AKEY
-// ALL-AKEY: "-fptrauth-global-code-key=ia" "-fptrauth-global-data-key=da" "-fptrauth-local-code-key=ia" "-fptrauth-local-data-key=da" "-mpauthabi-platform=0x1" "-mpauthabi-version=72057594037927970"
+// ALL-AKEY: "-fptrauth-global-code-key=ia" "-fptrauth-global-data-key=da" "-fptrauth-local-code-key=ia" "-fptrauth-local-data-key=da" "-mpauthabi-platform=0x1"
 // RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-keys=b %s 2>&1 | FileCheck %s --check-prefix ALL-BKEY
-// ALL-BKEY: "-fptrauth-global-code-key=ib" "-fptrauth-global-data-key=db" "-fptrauth-local-code-key=ib" "-fptrauth-local-data-key=db" "-mpauthabi-platform=0x1" "-mpauthabi-version=72057594037928055"
+// ALL-BKEY: "-fptrauth-global-code-key=ib" "-fptrauth-global-data-key=db" "-fptrauth-local-code-key=ib" "-fptrauth-local-data-key=db" "-mpauthabi-platform=0x1"
 
 /// Long form needs all keys specified
 // RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-keys=ibdaiadb %s 2>&1 | FileCheck %s --check-prefix=CHECK-KEYS
-// CHECK-KEYS: "-fptrauth-global-code-key=ib" "-fptrauth-global-data-key=da" "-fptrauth-local-code-key=ia" "-fptrauth-local-data-key=db" "-mpauthabi-platform=0x1" "-mpauthabi-version=72057594037928035"
+// CHECK-KEYS: "-fptrauth-global-code-key=ib" "-fptrauth-global-data-key=da" "-fptrauth-local-code-key=ia" "-fptrauth-local-data-key=db" "-mpauthabi-platform=0x1"
 
 /// Check incorrect Key Syntax is diagnosed
 // RUN: not %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=target -mpauthabi-profile-keys=c %s 2>&1 | FileCheck %s --check-prefix CHECK-KEYS-NOT

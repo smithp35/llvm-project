@@ -24,10 +24,13 @@
 // NONE:     "-cc1"
 // NONE-NOT: "-fptrauth-
 
-/// The -mpauthabi=custom requires -mpauthabi-platform and -mpauthabi-platform
-// RUN: not %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=custom %s 2>&1
-// CUSTOM-MISSING: clang: error: custom profile must provide a platform id using '-mpauthabi-platform=<number>'
-// CUSTOM-MISSING-NEXT: clang: error: custom profile must provide a non-zero version number using '-mpauthabi-version=<version>'
+/// The -mpauthabi=custom defaults to a private platform, with no version (so it can be derived by cc1).
+// RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=custom %s 2>&1 | FileCheck %s --check-prefix=PLATFORM
+// PLATFORM: "-mpauthabi-platform=0x8000000000000000"
+// PLATFORM-NOT: "-mpauthabi-version"
+
+/// The -mpauthabi=custom can omit the version
+// RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=custom -mpauthabi-platform=0x8000000000000000 %s 2>&1 | FileCheck %s --check-prefix=PLATFORM
 
 /// The custom profile can use the low-level options to select keys directly.
 // RUN: %clang -### -c --target=aarch64-none-elf -march=armv8.3-a -mpauthabi-profile=custom -mpauthabi-platform=0x0100000000000000 -mpauthabi-version=1 -fptrauth-global-code-key=ib -fptrauth-global-data-key=db -fptrauth-local-code-key=ia -fptrauth-local-data-key=da %s 2>&1 | FileCheck %s --check-prefix=CHECK-CUSTKEYS
